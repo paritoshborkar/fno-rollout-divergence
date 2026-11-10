@@ -1,0 +1,23 @@
+defaults:
+  - /data_sources@sources.qg_beta_forced: qg_beta_forced
+  - _self_
+
+type: time_series
+skip_steps: 2
+
+trajectory:
+  rollout_steps: 1
+  n_input_snapshots: 1
+
+split:
+  train: 0.8
+  val: 0.2
+
+preprocessing:
+  fields: [x, y]  # Dataset fields to fit a normalizer for
+  normalizer:
+    _target_: neuralop.data.transforms.normalizers.UnitGaussianNormalizer.from_dataset
+    _convert_: all  # plain python lists (not ListConfig) for e.g. torch.mean(..., dim=...)
+    dim: [0, 1, 3, 4]  # dims to reduce over when fitting; must include the batch dim (0)
+  slicing:
+    index: 0 # Slice and ignore all trajectory snapshots before this index

@@ -6,7 +6,11 @@ from omegaconf import DictConfig
 from torch.utils.data import ConcatDataset, DataLoader, Dataset, Subset
 
 from fnorollout.constants import DataSourceType
-from fnorollout.data.datasets import TrajectoryDataset, TrajectoryDeltaDataset
+from fnorollout.data.datasets import (
+    TrajectoryDataset,
+    TrajectoryDeltaDataset,
+    TrajectoryTimeSeriesDataset,
+)
 
 
 def load_dataset_from_path(
@@ -51,6 +55,15 @@ def load_dataset_from_path(
             rollout_steps=data_config.trajectory.rollout_steps,
             n_input_snapshots=data_config.trajectory.n_input_snapshots,
             slicing_index=data_config.preprocessing.slicing.index,
+        )
+    elif data_config.type == "time_series":
+        return TrajectoryTimeSeriesDataset(
+            file_paths=file_paths,
+            channel_names=list(data_source.channels),
+            rollout_steps=data_config.trajectory.rollout_steps,
+            n_input_snapshots=data_config.trajectory.n_input_snapshots,
+            slicing_index=data_config.preprocessing.slicing.index,
+            skip_steps=data_config.skip_steps
         )
     else:
         raise ValueError(f"Dataset of type {data_config.type} not recognized")

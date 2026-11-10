@@ -1,0 +1,22 @@
+defaults:
+  - data: time_series
+  - model: fno2d_64
+  - training: push_forward
+  - loss: default
+  - eval: default
+  - _self_
+
+hydra:
+  run:
+    dir: outputs/${utcnow:%Y-%m-%d}/${utcnow:%H-%M-%S}
+  job:
+    chdir: true
+
+wandb:
+  project: fno-rollout-divergence
+  entity: null
+  mode: offline
+  tags: []
+
+seed: 42
+device: cuda
