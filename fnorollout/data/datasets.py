@@ -146,7 +146,9 @@ class TrajectoryDeltaDataset(TrajectoryDataset):
         next_snapshots = trajectory[
             time_index : time_index + 1 + self.rollout_steps, ...
         ]
-        y = torch.diff(next_snapshots, dim=0) # Calculate delta between adjacent snapshots
+        y = torch.diff(
+            next_snapshots, dim=0
+        )  # Calculate delta between adjacent snapshots
 
         return {
             "x": trajectory[
@@ -159,4 +161,71 @@ class TrajectoryDeltaDataset(TrajectoryDataset):
             "y": y.reshape(
                 self.rollout_steps * Channels, Height, Width
             ),  # Future snapshots are shaped as channel outputs
+        }
+
+
+class TrajectoryTimeSeriesDataset(TrajectoryDataset):
+    """
+    Like TrajectoryDataset, but keeps time as its own leading dimension instead of
+    folding it into the channel axis.
+    Samples are shaped (Time, Channels, Height, Width) rather than (Time * Channels, Height, Width).
+    """
+
+    def __init__(
+        self,
+        file_paths,
+        channel_names,
+        rollout_steps=1,
+        n_input_snapshots=1,
+        skip_steps=0,
+        slicing_index=0,
+        channel_dim=1,
+    ):
+        # This dataset is used in push forward training. Shapes of input and output should match
+        assert n_input_snapshots == rollout_steps
+
+        self.file_paths = file_paths
+        self.channel_names = channel_names
+        self.channel_dim = channel_dim
+        self.rollout_steps = rollout_steps
+        self.n_input_snapshots = n_input_snapshots
+        self.trajectories = self._load_trajectories()
+        self.skip_steps = skip_steps
+
+        self.indices = [
+            (traj_index, time_index)
+            for traj_index, trajectory in enumerate(self.trajectories)
+            for time_index in range(
+                slicing_index + self.n_input_snapshots - 1,
+                trajectory.size(0)
+                - (
+                    self.skip_steps * self.rollout_steps # Number of timestamps to ignore
+                )
+                - self.rollout_steps,  # Every output is of size rollout_steps
+            )
+        ]  # Creates a tuple of (trajectory index, time index) for each trajectory
+
+    def __getitem__(self, index: int):
+        """
+        Returns a window of snapshots with key value "x" (shape:
+        n_input_snapshots x Channels x Height x Width) and the following
+        snapshots with key value "y" (shape: rollout_steps x Channels x Height x
+        Width)
+        """
+        traj_index, time_index = self.indices[index]
+        trajectory = self.trajectories[traj_index]
+
+        return {
+            "x": trajectory[
+                time_index - self.n_input_snapshots + 1 : time_index + 1, ...
+            ],
+            "y": trajectory[
+                (self.skip_steps * self.rollout_steps) + time_index + 1 : (
+                    self.skip_steps * self.rollout_steps
+                )
+                + time_index
+                + 1
+                + self.rollout_steps,
+                ...,
+            ],
         }
