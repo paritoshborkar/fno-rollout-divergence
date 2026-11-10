@@ -1,5 +1,5 @@
 """
-Plot rollout comparison metrics saved by fnorollout.rollout_utils.save_rollout_metrics
+Plot rollout comparison metrics saved by fnorollout.utils.rollout_utils.save_rollout_metrics
 (a rollout_metrics.json file written alongside a predicted trajectory NetCDF).
 
 Usage:

@@ -17,8 +17,8 @@ import torch
 from neuralop.data.transforms.data_processors import DefaultDataProcessor
 from omegaconf import DictConfig
 
-from fnorollout.rollout_utils import run_rollout_and_save
 from fnorollout.utils import register_utcnow_resolver
+from fnorollout.utils.rollout_utils import run_rollout_and_save
 
 register_utcnow_resolver()
 
