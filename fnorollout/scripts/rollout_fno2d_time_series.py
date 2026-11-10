@@ -54,8 +54,6 @@ def rollout(
         dim=0
     )  # (1, n_input_snapshots, C, H, W)
     current_window = data_processor.in_normalizer.transform(initial_snapshots)
-
-    print(f"Current window shape: {current_window.shape}")
     for _ in range(rollout_steps):
         input = current_window.squeeze(dim=0).reshape(1, n_input_snapshots * C, H, W)
         predicted_snapshots = model.forward(input)
