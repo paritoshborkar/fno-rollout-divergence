@@ -1,0 +1,9 @@
+_target_: fnorollout.loss.composite.CompositeLoss
+loss_dist:
+  - - 0.7
+    - _target_: neuralop.H1Loss
+      d: 2 # dimension of input functions
+  - - 0.3
+    - _target_: fnorollout.loss.wasserstein.WassersteinTwo1DLoss
+      reduction: mean
+      eps: 1e-5
