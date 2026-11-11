@@ -20,4 +20,4 @@ preprocessing:
     _convert_: all  # plain python lists (not ListConfig) for e.g. torch.mean(..., dim=...)
     dim: [0, 1, 3, 4]  # dims to reduce over when fitting; must include the batch dim (0)
   slicing:
-    index: 0 # Slice and ignore all trajectory snapshots before this index
+    index: 50 # Slice and ignore all trajectory snapshots before this index

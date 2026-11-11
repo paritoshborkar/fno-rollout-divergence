@@ -1,5 +1,5 @@
 # @package _global_
-# Usage: uv run python -m fnorollout.scripts.train_fno2d +training_experiments=experiment_5
+# Usage: uv run python -m fnorollout.scripts.train_fno2d_push_forward +training_experiments=experiment_5
 # Overwrites fields in push_forward_config.yaml
 
 id: "5.0"
@@ -15,4 +15,4 @@ hydra:
 
 wandb:
   name: training_experiment_${id}
-  tags: ["multi_trajectory", "single_beta", "forced_beta_turbulence", "no_viscosity", "seed_change_only"]
+  tags: ["multi_trajectory", "single_beta", "forced_beta_turbulence", "no_viscosity", "seed_change_only", "push_forward"]

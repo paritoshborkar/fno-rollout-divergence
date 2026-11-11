@@ -1,0 +1,18 @@
+# @package _global_
+# Usage: uv run python -m fnorollout.scripts.train_fno2d_push_forward +training_experiments=experiment_5.6
+# Overwrites fields in push_forward_config.yaml
+
+id: "5.6"
+
+model:
+  n_modes: [128, 128]
+
+hydra:
+  run:
+    dir: outputs/training_experiment_${id}
+  job:
+    chdir: true
+
+wandb:
+  name: training_experiment_${id}
+  tags: ["multi_trajectory", "single_beta", "forced_beta_turbulence", "no_viscosity", "seed_change_only", "push_forward"]
