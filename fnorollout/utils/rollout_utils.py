@@ -303,13 +303,15 @@ def run_rollout_and_save(
     )
 
     print(f"Performing FNO2D rollout for {total_rollout_snapshots} time steps")
-    predicted_trajectory = rollout_fn(
-        model=model,
-        data_processor=data_processor,
-        initial_snapshots=initial_snapshots,
-        rollout_steps=num_iterations,
-        n_input_snapshots=n_input_snapshots,
-    )
+
+    with torch.no_grad():
+        predicted_trajectory = rollout_fn(
+            model=model,
+            data_processor=data_processor,
+            initial_snapshots=initial_snapshots,
+            rollout_steps=num_iterations,
+            n_input_snapshots=n_input_snapshots,
+        )
     predicted_trajectory = predicted_trajectory[
         : n_input_snapshots + total_rollout_snapshots
     ]
@@ -348,7 +350,7 @@ def run_rollout_and_save(
         real_trajectory=real_baseline[:compare_length],
         t_coords=coords["t"][:compare_length],
         rollout_fn=rollout_fn,
-        divergence_step=divergence_step
+        divergence_step=divergence_step,
     )
     metrics_path = save_rollout_metrics(
         metrics, output_path.parent / "rollout_metrics.json"
