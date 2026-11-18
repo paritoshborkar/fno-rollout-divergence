@@ -4,7 +4,8 @@
 
 id: "5.1"
 
-epochs: 60
+training:
+  epochs: 60
 
 hydra:
   run:
