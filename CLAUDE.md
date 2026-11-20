@@ -149,7 +149,14 @@ fnorollout/                      # Python package (flat layout, no src/), import
     configs/*.toml                   #   per-script simulation parameters, parsed with Julia's stdlib TOML (not
                                       #   Hydra) — see Data Generation below for the CLI override syntax
     scripts/qg_beta_forced.jl         #   SingleLayerQG beta-plane forced turbulence, writes a NetCDF via
-                                       #   configs/qg_beta_forced.toml's [output] filename
+                                       #   configs/qg_beta_forced.toml's [output] filename. ν (viscosity) defaults
+                                       #   to 0 - dissipation at small scales comes only from the "FilteredRK4"
+                                       #   stepper's spectral filter, not an explicit viscosity term.
+    scripts/qg_beta_viscous.jl        #   Same SingleLayerQG setup as qg_beta_forced.jl, but additionally passes
+                                       #   an explicit ν/nν (hyper)viscosity term to SingleLayerQG.Problem, read
+                                       #   from configs/qg_beta_viscous.toml's [physics] nu/nnu (nnu=1 is standard
+                                       #   Laplacian viscosity, nnu>1 is hyperviscosity, e.g. nnu=2 is biharmonic
+                                       #   ∇⁴). Defaults to configs/qg_beta_viscous.toml, not qg_beta_forced.toml.
     scripts/ns2d_torus_vorticity.jl   #   TwoDNavierStokes on a torus, writes a NetCDF via
                                        #   configs/ns2d_torus_vorticity.toml's [output] filename
     scripts/run_sweep.jl              #   generic driver: given a plan.toml (written by generate_ns2d_data.py),
@@ -202,7 +209,7 @@ Both entrypoints register a `${utcnow:<strftime pattern>}` OmegaConf resolver (`
 
 ## Data Generation (GeophysicalFlows.jl)
 
-Trajectory datasets are generated separately via Julia, not part of the `uv` environment. Both `scripts/qg_beta_forced.jl` (SingleLayerQG beta-plane forced turbulence) and `scripts/ns2d_torus_vorticity.jl` (TwoDNavierStokes on a torus) are implemented and produce NetCDF files.
+Trajectory datasets are generated separately via Julia, not part of the `uv` environment. `scripts/qg_beta_forced.jl` and `scripts/qg_beta_viscous.jl` (SingleLayerQG beta-plane forced turbulence, with vs. without an explicit (hyper)viscosity term - see Repository Structure above) and `scripts/ns2d_torus_vorticity.jl` (TwoDNavierStokes on a torus) are implemented and produce NetCDF files.
 
 Each script is structured as a `run_simulation(config, output_path)` function (the actual physics + NetCDF write) plus a `main()` (CLI arg/config-loading, calls `run_simulation` once) plus a trailing `if abspath(PROGRAM_FILE) == @__FILE__; main(); end` guard. This is what lets `scripts/run_sweep.jl` (below) `include()` a script and reuse `run_simulation()` directly without also triggering its standalone-CLI `main()`.
 
