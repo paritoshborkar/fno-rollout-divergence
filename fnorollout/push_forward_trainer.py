@@ -1,3 +1,4 @@
+import random
 from typing import override
 
 import torch
@@ -94,7 +95,8 @@ class PushForwardTrainer(Trainer):
             }
 
         x, y = sample["x"], sample["y"]
-        B, rollout_steps, C, H, W = y.shape
+        B, target_timesteps, C, H, W = y.shape
+        rollout_steps = target_timesteps // (self.skip_steps + 1)
 
         if isinstance(y, torch.Tensor):
             self.n_samples += y.shape[0]
@@ -104,8 +106,10 @@ class PushForwardTrainer(Trainer):
         # The first skip_steps forward passes only feed the model its own prior predictions
         # without updating weights
         current_input = x
+
+        batch_skip_steps = random.randint(0, self.skip_steps)
         with torch.no_grad():
-            for _ in range(self.skip_steps):
+            for _ in range(batch_skip_steps):
                 raw_pred = self._forward(
                     input_window=current_input, is_delta=self.is_delta
                 )
@@ -129,7 +133,10 @@ class PushForwardTrainer(Trainer):
         if self.data_processor is not None:
             pred, sample = self.data_processor.postprocess(pred, sample)
 
-        target = y.reshape(B, rollout_steps * C, H, W)
+        target = y[
+            :, batch_skip_steps * rollout_steps : (batch_skip_steps + 1) * rollout_steps
+        ]
+        target = target.reshape(B, rollout_steps * C, H, W)
 
         loss = 0.0
 
@@ -155,12 +162,14 @@ class PushForwardTrainer(Trainer):
 
         x, y = sample["x"], sample["y"]
         self.n_samples += y.shape[0]
-        B, rollout_steps, C, H, W = y.shape
+        B, target_timesteps, C, H, W = y.shape
+        rollout_steps = target_timesteps // (self.skip_steps + 1)
 
         # Trainer.evaluate() already wraps this whole call in torch.no_grad()
         # and puts data_processor into eval mode
+        eval_skip_steps = random.randint(0, self.skip_steps)
         current_input = x
-        for _ in range(self.skip_steps):
+        for _ in range(eval_skip_steps):
             raw_pred = self._forward(input_window=current_input, is_delta=self.is_delta)
             next_snapshot = (
                 self._renormalize_prediction(raw_pred, rollout_steps)
@@ -176,7 +185,10 @@ class PushForwardTrainer(Trainer):
             out, sample = self.data_processor.postprocess(out, sample)
             out = out.reshape(B, rollout_steps * C, H, W)
 
-        target = y.reshape(B, rollout_steps * C, H, W)
+        target = y[
+            :, eval_skip_steps * rollout_steps : (eval_skip_steps + 1) * rollout_steps
+        ]
+        target = target.reshape(B, rollout_steps * C, H, W)
 
         eval_step_losses = {
             loss_name: loss(out, y=target) for loss_name, loss in eval_losses.items()

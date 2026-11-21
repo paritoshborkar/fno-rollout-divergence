@@ -199,7 +199,8 @@ class TrajectoryTimeSeriesDataset(TrajectoryDataset):
                 slicing_index + self.n_input_snapshots - 1,
                 trajectory.size(0)
                 - (
-                    self.skip_steps * self.rollout_steps # Number of timestamps to ignore
+                    self.skip_steps
+                    * self.rollout_steps  # Number of timestamps to ignore
                 )
                 - self.rollout_steps,  # Every output is of size rollout_steps
             )
@@ -220,9 +221,7 @@ class TrajectoryTimeSeriesDataset(TrajectoryDataset):
                 time_index - self.n_input_snapshots + 1 : time_index + 1, ...
             ],
             "y": trajectory[
-                (self.skip_steps * self.rollout_steps) + time_index + 1 : (
-                    self.skip_steps * self.rollout_steps
-                )
+                time_index + 1 : self.skip_steps * self.rollout_steps
                 + time_index
                 + 1
                 + self.rollout_steps,
