@@ -1,0 +1,7 @@
+_target_: fnorollout.loss.composite.CompositeLoss
+loss_dist:
+  - - 0.7
+    - _target_: fnorollout.loss.gmse.GMSELoss
+  - - 0.3
+    - _target_: neuralop.H1Loss
+      d: 2 # dimension of input functions
