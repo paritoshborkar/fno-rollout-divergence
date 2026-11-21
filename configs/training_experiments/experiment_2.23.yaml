@@ -1,0 +1,35 @@
+# @package _global_
+# Usage: uv run python -m fnorollout.scripts.train_fno2d +training_experiments=experiment_2.23
+id: "2.23"
+
+defaults:
+  - /data_sources@data.sources.qg_beta_forced: qg_beta_forced
+  - /loss@loss.eval_losses.gmse: gmse
+  - override /loss@loss.training_loss: composite_h1_gmse
+  - override /data_sources@data.sources.torus2d_example: null # Remove default data source
+
+data:
+  preprocessing:
+    slicing:
+      index: 150
+
+model:
+  n_modes: [64, 64]
+
+dataloader:
+  train:
+    batch_size: 32
+  val:
+    batch_size: 32
+  test:
+    batch_size: 32
+
+hydra:
+  run:
+    dir: outputs/training_experiment_${id}
+  job:
+    chdir: true
+
+wandb:
+  name: training_experiment_${id}
+  tags: ["multi_trajectory", "single_beta", "forced_beta_turbulence", "no_viscosity", "seed_change_only"]
