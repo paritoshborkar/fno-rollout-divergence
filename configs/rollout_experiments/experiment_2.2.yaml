@@ -1,0 +1,19 @@
+# @package _global_
+# Usage: uv run python -m fnorollout.scripts.rollout_fno2d +rollout_experiments=experiment_2.2 training_experiment_id='1.0'
+
+id: "2.2"
+training_experiment_id: ??? # must match the training run's own id (string, e.g. '1.0' - quote it and use escape characters on the CLI too, an unquoted float silently truncates, e.g. 2.10 -> 2.1)
+start_index: 150 # Starts after statistical stabilization
+rollout_snapshots: 100
+
+defaults:
+  - override /data_sources@data_sources: qg_beta_viscous_test
+
+artifacts:
+  path: outputs/training_experiment_${training_experiment_id}/artifacts
+
+hydra:
+  run:
+    dir: outputs/experiments/${training_experiment_id}_${id}/${utcnow:%Y-%m-%d}/${utcnow:%H-%M-%S}/
+  job:
+    chdir: true

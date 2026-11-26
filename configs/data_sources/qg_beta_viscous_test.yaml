@@ -1,0 +1,4 @@
+name: qg_beta_viscous_test
+type: local
+path: data/raw/qg_beta_viscous/seed_only/test/seed1053601804.nc
+channels: [zeta]
