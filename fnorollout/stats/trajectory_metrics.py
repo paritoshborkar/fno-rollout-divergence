@@ -125,6 +125,27 @@ class Vorticity2DTrajectoryMetrics(TrajectoryMetrics):
         k_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
         return k_centers, energy_spectrum
 
+    def kinetic_energy_spectrum_2d_per_snapshot(
+        self,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """
+        Unbinned 2D kinetic energy spectrum E(kx, ky) = 0.5*(|u_hat|^2 + |v_hat|^2),
+        fftshifted so the zero wavenumber is centered.
+
+        Returns (kx, ky, energy_2d): kx/ky are fftshifted 1D wavenumber axes,
+        energy_2d has shape (T, Y, X).
+        """
+        u, v = self.velocity_per_snapshot()
+        u_hat = torch.fft.fft2(u, dim=(-2, -1), norm="forward")
+        v_hat = torch.fft.fft2(v, dim=(-2, -1), norm="forward")
+        power = 0.5 * (u_hat.abs() ** 2 + v_hat.abs() ** 2)
+
+        kx = torch.fft.fftshift(self.kx)
+        ky = torch.fft.fftshift(self.ky)
+        power = torch.fft.fftshift(power, dim=(-2, -1))
+
+        return kx, ky, power
+
     def enstrophy_per_snapshot(self) -> torch.Tensor:
         """
         Enstrophy density (0.5 * mean(zeta^2)) at each timestep. Shape: (T,)
@@ -152,7 +173,7 @@ class Vorticity2DTrajectoryMetrics(TrajectoryMetrics):
 
         return psi_hat
 
-    def _streamfunction_per_snapshot(self) -> torch.Tensor:
+    def streamfunction_per_snapshot(self) -> torch.Tensor:
         """Real-space streamfunction derived from vorticity. Shape: T x Y x X."""
         return torch.fft.ifft2(self._psi_hat_per_snapshot(), dim=(-2, -1)).real
 
@@ -172,6 +193,14 @@ class Vorticity2DTrajectoryMetrics(TrajectoryMetrics):
         v = torch.fft.ifft2(v_hat, dim=(-2, -1)).real
 
         return u, v
+
+    def mean_horizonal_velocity_per_snapshot(self) -> torch.Tensor:
+        """
+        Calculates the mean horizontal velocity (u) profile along the y axis
+        (height) per snapshot - u averaged over x. Shape: (T, Y)
+        """
+        u, _ = self.velocity_per_snapshot()
+        return torch.mean(u, dim=-1)
 
     def mean_velocity_per_snapshot(self) -> tuple[torch.Tensor, torch.Tensor]:
         """Spatial mean of each velocity component at each timestep. Each shape: (T,)"""
@@ -264,7 +293,9 @@ class Vorticity2DTrajectoryMetrics(TrajectoryMetrics):
         """
         Returns the 1D Wasserstein distance between this trajectory and a baseline trajectory
         """
-        pred_flattened = self.trajectory.detach()[pred_window[0] : pred_window[1], ...].ravel()
+        pred_flattened = self.trajectory.detach()[
+            pred_window[0] : pred_window[1], ...
+        ].ravel()
         baseline_flattened = baseline_trajectory.detach()[
             baseline_window[0] : baseline_window[1], ...
         ].ravel()
