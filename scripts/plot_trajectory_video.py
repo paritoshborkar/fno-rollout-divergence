@@ -49,7 +49,7 @@ def _spectrum_magnitude(
     no domain size supplied here), so kx/ky are angular wavenumbers capped at the
     fixed Nyquist limit +-pi regardless of resolution.
     """
-    nx, ny = snapshot.shape
+    ny, nx = snapshot.shape
     kx = fft.fftshift(fft.fftfreq(nx)) * 2 * torch.pi
     ky = fft.fftshift(fft.fftfreq(ny)) * 2 * torch.pi
 
@@ -143,14 +143,14 @@ def render_trajectory_video(
     fig.colorbar(image, ax=ax1, label=channel)
     title = ax1.set_title(f"{channel} Trajectory")
 
-    # kx is derived from the snapshot's row (dim0) size, ky from its column (dim1)
-    # size, but imshow plots dim0 along the Y-axis and dim1 along the X-axis, so the
-    # extent (and labels) need ky first, then kx, to match.
+    # kx is derived from the snapshot's column (dim1) size, ky from its row (dim0)
+    # size, and imshow plots dim1 along the X-axis and dim0 along the Y-axis, so the
+    # extent (and labels) need kx first, then ky, to match.
     spectrum_extent = [
-        ky.min().item(),
-        ky.max().item(),
         kx.min().item(),
         kx.max().item(),
+        ky.min().item(),
+        ky.max().item(),
     ]
     spectrum_image = ax2.imshow(
         spectra[0].numpy(),
@@ -161,9 +161,11 @@ def render_trajectory_video(
         extent=spectrum_extent,
     )
     fig.colorbar(spectrum_image, ax=ax2, label="|FFT|")
-    ax2.set_title("Magnitude spectrum")
-    ax2.set_xlabel("ky")
-    ax2.set_ylabel("kx")
+    ax2.set_title("Vorticity Magnitude Spectrum")
+    ax2.set_xlabel("kx")
+    ax2.set_ylabel("ky")
+    ax2.set_xlim(-2, 2)
+    ax2.set_ylim(-2, 2)
 
     (psd_line,) = ax3.plot(k_bins.numpy(), psds[0].numpy())
     ax3.set_xscale("log")
@@ -178,7 +180,7 @@ def render_trajectory_video(
     def update(frame_index: int):
         image.set_data(snapshots[frame_index].numpy())
         title.set_text(
-            f"{channel} at {time_dim}={float(field[time_dim][frame_index]):.2f}"
+            f"{channel} at {time_dim}={frame_index}"
         )
         spectrum_image.set_data(spectra[frame_index].numpy())
         psd_line.set_ydata(psds[frame_index].numpy())
