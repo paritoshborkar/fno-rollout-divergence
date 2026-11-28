@@ -212,6 +212,55 @@ class Vorticity2DTrajectoryMetrics(TrajectoryMetrics):
         u, v = self.velocity_per_snapshot()
         return torch.sqrt(u**2 + v**2).mean(dim=(-2, -1))
 
+    def zonal_jet_width(self, snapshot_index: int) -> float:
+        """
+        Returns the mean zonal width of the zonal jets for a snapshot, in physical grid units
+        """
+        # Get snapshot from index
+        # Get the mean horizontal velocity tensor -> (N, )
+        # Get index when it first changes direction/sign -> start
+        # Repeat at other end of the tensor -> end
+        # Iterate from start -> end, and measure distances when sign changes
+        # Take mean
+
+        mean_horizonal_velocity = self.mean_horizonal_velocity_per_snapshot()
+        snapshot_horizontal_velocity = mean_horizonal_velocity[snapshot_index]
+
+        start = 0
+        grid_size = len(snapshot_horizontal_velocity)
+        while (
+            start < grid_size
+            and snapshot_horizontal_velocity[start] * snapshot_horizontal_velocity[0]
+            > 0
+        ):
+            start += 1
+
+        end = grid_size - 1
+        while (
+            end >= 0
+            and snapshot_horizontal_velocity[end] * snapshot_horizontal_velocity[-1] > 0
+        ):
+            end -= 1
+
+        zonal_widths = []
+        current_start = start
+        for index in range(start, end + 1):
+            if (
+                snapshot_horizontal_velocity[index]
+                * snapshot_horizontal_velocity[current_start]
+                <= 0
+                and current_start != index
+            ):
+                zonal_widths.append(index - current_start)
+                current_start = index
+
+        if not zonal_widths:
+            raise ValueError("Flow too uniform, no jets found")
+
+        return (
+            self.dy * torch.mean(torch.tensor(zonal_widths, dtype=torch.float32)).item()
+        )
+
     def energy_density_per_snapshot(self) -> torch.Tensor:
         """
         Mean kinetic energy density (0.5 * mean(u^2 + v^2)) at each timestep. Shape: (T,)
