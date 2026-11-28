@@ -44,8 +44,14 @@ def plot_snapshot(stats: Vorticity2DTrajectoryMetrics, t: float) -> None:
 
     axes[0].plot(velocity_profile, height, color="b")
     axes[0].set_title("Mean horizontal velocity")
-    axes[0].set_xlabel("mean u")
     axes[0].set_ylabel("y")
+
+    try:
+        zonal_width = stats.zonal_jet_width(0)
+        width_text = f"Mean Zonal Width: {zonal_width:.3f}"
+    except ValueError:
+        width_text = "mean zonal width: n/a (no jets found)"
+    axes[0].set_xlabel(f"mean u\n{width_text}")
 
     # kx is derived from the trajectory's last (X) axis, ky from its
     # second-to-last (Y) axis, but imshow plots dim0 along the Y-axis and dim1
@@ -68,6 +74,8 @@ def plot_snapshot(stats: Vorticity2DTrajectoryMetrics, t: float) -> None:
     axes[1].set_ylabel("kx")
     axes[1].set_xlim(-40, 40)
     axes[1].set_ylim(-40, 40)
+    axes[1].set_xticks([])
+    axes[1].set_yticks([])
 
     image = axes[2].imshow(streamfunction, cmap="RdBu", origin="lower")
     fig.colorbar(image, ax=axes[2])
