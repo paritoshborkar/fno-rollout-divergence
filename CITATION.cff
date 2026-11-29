@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this repository to reproduce the results of our paper, please cite it as below."
+authors:
+- family-names: "Borkar"
+  given-names: "Paritosh"
+title: "FNO2D Rollout for Zonal Ocean Jets"
+version: 0.1.0
+date-released: 2026-11-18
+url: "https://github.com/paritoshborkar/fno-rollout-divergence"
